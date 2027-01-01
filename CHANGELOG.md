@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Large payment files are checked in seconds; adding up split payments no longer slows down with size.
 - A damaged CSV file gives an error message instead of a crash.
 - Redirected output on Windows no longer crashes on names with letters outside its codepage.
 - Cutting the output short, as with `| head`, no longer ends in an error.

@@ -56,6 +56,7 @@ def check(payments, history=(), limit=None, new_payee_limit=Decimal(10000)):
     found = []
     under = defaultdict(list)
     seen = {}
+    likeness = {}
     for p in payments:
         line, key, iban, amount = p["line"], name_key(p["payee"]), p["iban"], p["amount"]
         first = seen.setdefault((iban, amount, p["when"].date()), line)
@@ -67,8 +68,10 @@ def check(payments, history=(), limit=None, new_payee_limit=Decimal(10000)):
             if key in known and iban not in known[key]:
                 found.append((line, "changed-account", f"{p['payee']} was paid on a different account before"))
             elif key not in known:
-                close = difflib.get_close_matches(key, known, n=1, cutoff=0.85)
-                if close:
+                # Comparing with every known payee is slow, so each name is compared once.
+                if key not in likeness:
+                    likeness[key] = difflib.get_close_matches(key, known, n=1, cutoff=0.85)
+                if likeness[key]:
                     found.append((line, "lookalike-payee", f"{p['payee']} looks like a known payee but is not the same"))
                 if amount >= new_payee_limit:
                     found.append((line, "new-payee", f"first payment to {p['payee']} is {amount}"))
@@ -79,13 +82,17 @@ def check(payments, history=(), limit=None, new_payee_limit=Decimal(10000)):
     if limit is not None:
         for group in under.values():
             group.sort(key=lambda p: p["when"])
+            # The window slides along the payments, so a long history is added up once.
+            end, total = 0, Decimal(0)
             for i, first in enumerate(group):
-                window = [p for p in group[i:] if p["when"] - first["when"] <= timedelta(days=3)]
-                total = sum(p["amount"] for p in window)
-                if len(window) > 1 and total >= limit:
-                    found.append((window[-1]["line"], "split-payment",
-                                  f"{len(window)} payments within 3 days add up to {total}, over the limit {limit}"))
+                while end < len(group) and group[end]["when"] - first["when"] <= timedelta(days=3):
+                    total += group[end]["amount"]
+                    end += 1
+                if end - i > 1 and total >= limit:
+                    found.append((group[end - 1]["line"], "split-payment",
+                                  f"{end - i} payments within 3 days add up to {total}, over the limit {limit}"))
                     break
+                total -= first["amount"]
     return sorted(found)
 
 

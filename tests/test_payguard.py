@@ -55,5 +55,29 @@ class DamagedFileTest(unittest.TestCase):
         self.assertIn("payguard:", errors.getvalue())
 
 
+class SplitWindowTest(unittest.TestCase):
+    def test_only_payments_within_three_days_are_added(self):
+        from datetime import datetime
+        from decimal import Decimal
+        def pay(line, day, amount):
+            return {"line": line, "when": datetime(2027, 1, day), "payee": "Acme",
+                    "amount": Decimal(amount), "iban": "NL91ABNA0417164300"}
+        spread = [pay(2, 1, 4000), pay(3, 5, 4000), pay(4, 9, 4000)]
+        self.assertNotIn("split-payment", [r for _, r, _ in payguard.check(spread, limit=Decimal(10000))])
+        close = spread + [pay(5, 10, 3000), pay(6, 11, 3500)]
+        found = [(l, e) for l, r, e in payguard.check(close, limit=Decimal(10000)) if r == "split-payment"]
+        self.assertEqual(found, [(6, "3 payments within 3 days add up to 10500, over the limit 10000")])
+
+    def test_a_long_history_for_one_payee_is_quick(self):
+        import time
+        from datetime import datetime
+        from decimal import Decimal
+        many = [{"line": n, "when": datetime(2027, 1, 1), "payee": "Acme", "amount": Decimal("0.01"),
+                 "iban": "NL91ABNA0417164300"} for n in range(20000)]
+        start = time.monotonic()
+        payguard.check(many, limit=Decimal(1000000))
+        self.assertLess(time.monotonic() - start, 10)
+
+
 if __name__ == "__main__":
     unittest.main()
