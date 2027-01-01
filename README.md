@@ -18,7 +18,7 @@ payguard payments.csv --history paid.csv --limit 10000
 
 ## What it does
 
-The CSV needs `date,payee,iban,amount`. Flags a failing IBAN, a changed account for a known payee, lookalike names, large first payments, amounts just under your limit and split payments. Everything stays on your machine.
+The CSV needs `date,payee,iban,amount`. Flags repeated payments, a failing IBAN, two payees on one account, and amounts just under your `--limit` or split to stay below it. With `--history` it also flags a changed account, a lookalike name and a large first payment. Amounts may be written `1234.50` or `1.234,50`. Everything stays on your machine.
 
 ## Licence
 
