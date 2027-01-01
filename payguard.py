@@ -30,7 +30,19 @@ def money(text, semicolons):
     elif semicolons and re.fullmatch(r"-?\d{1,3}(\.\d{3})+", text):
         # "10.000" there means ten thousand; reading it as ten would let it through.
         raise InvalidOperation
-    return Decimal(text)
+    amount = Decimal(text)
+    # "NaN" and "Infinity" are read as numbers, and then no limit can be compared with them.
+    if not amount.is_finite():
+        raise InvalidOperation
+    return amount
+
+
+def limit_amount(text):
+    """An amount typed on the command line."""
+    try:
+        return money(text, False)
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError(f"{text!r} is not an amount like 10000 or 10000.50") from None
 
 
 def read(path):
@@ -117,8 +129,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="payguard", description=__doc__)
     parser.add_argument("payments", type=Path, help="CSV with date, payee, iban, amount")
     parser.add_argument("--history", type=Path, help="CSV of earlier payments, same columns")
-    parser.add_argument("--limit", type=Decimal, help="amount from which a second approver is needed")
-    parser.add_argument("--new-payee-limit", type=Decimal, default=Decimal(10000))
+    parser.add_argument("--limit", type=limit_amount, help="amount from which a second approver is needed")
+    parser.add_argument("--new-payee-limit", type=limit_amount, default=Decimal(10000))
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
