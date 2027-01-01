@@ -54,8 +54,12 @@ def check(payments, history=(), limit=None, new_payee_limit=Decimal(10000)):
         known[name_key(p["payee"])].add(p["iban"])
     found = []
     under = defaultdict(list)
+    seen = {}
     for p in payments:
         line, key, iban, amount = p["line"], name_key(p["payee"]), p["iban"], p["amount"]
+        first = seen.setdefault((iban, amount, p["when"].date()), line)
+        if first != line:
+            found.append((line, "repeated", f"same account, amount and day as line {first}"))
         if not iban_ok(iban):
             found.append((line, "bad-iban", f"{iban} fails the IBAN check digits"))
         if history:

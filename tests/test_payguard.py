@@ -36,6 +36,10 @@ class PayguardTest(unittest.TestCase):
         self.assertEqual(rules(pay(amount="6000"), pay(amount="6000", day=2, line=3), limit=limit), ["split-payment"])
         self.assertEqual(rules(pay(amount="6000"), pay(amount="6000", day=20, line=3), limit=limit), [])
 
+    def test_repeated(self):
+        self.assertEqual(rules(pay(), pay(line=3)), ["repeated"])
+        self.assertEqual(rules(pay(), pay(line=3, day=2)), [])
+
 
 if __name__ == "__main__":
     unittest.main()
