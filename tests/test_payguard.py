@@ -41,5 +41,19 @@ class PayguardTest(unittest.TestCase):
         self.assertEqual(rules(pay(), pay(line=3, day=2)), [])
 
 
+class DamagedFileTest(unittest.TestCase):
+    def test_a_file_the_csv_reader_rejects_is_an_error_not_a_crash(self):
+        import contextlib, io, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "payments.csv"
+            # One field longer than the reader accepts, as a lost quote produces.
+            path.write_text("date,payee,iban,amount\n2027-01-04," + "x" * 200000 + ",NL,1\n", encoding="utf-8")
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors):
+                self.assertEqual(payguard.main([str(path)]), 2)
+        self.assertIn("payguard:", errors.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

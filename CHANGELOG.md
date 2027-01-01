@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A damaged CSV file gives an error message instead of a crash.
 - Redirected output on Windows no longer crashes on names with letters outside its codepage.
 - Cutting the output short, as with `| head`, no longer ends in an error.
 - Reports the same payment entered twice on one day.

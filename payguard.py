@@ -101,7 +101,7 @@ def main(argv=None):
     try:
         payments = read(args.payments)
         history = read(args.history) if args.history else []
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, csv.Error) as error:
         print(f"payguard: {error}", file=sys.stderr)
         return 2
     found = check(payments, history, args.limit, args.new_payee_limit)
