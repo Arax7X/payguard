@@ -28,7 +28,7 @@ class PayguardTest(unittest.TestCase):
     def test_lookalike_and_new_payee(self):
         history = [pay(payee="Northwind Traders")]
         self.assertEqual(rules(pay(payee="Northwind Tradres", iban=DE), history=history), ["lookalike-payee"])
-        self.assertEqual(rules(pay(payee="Zed", amount="20000"), history=history), ["new-payee"])
+        self.assertEqual(rules(pay(payee="Zed", amount="20000"), history=history), ["new-payee", "shared-account"])
 
     def test_limit(self):
         limit = Decimal(10000)
