@@ -23,11 +23,22 @@ def iban_ok(iban):
     return int("".join(str(int(c, 36)) for c in moved)) % 97 == 1
 
 
+def money(text, semicolons):
+    # Spreadsheets in much of Europe write 1.234,50.
+    if re.fullmatch(r"-?(\d{1,3}(\.\d{3})+|\d+),\d{1,2}", text):
+        text = text.replace(".", "").replace(",", ".")
+    elif semicolons and re.fullmatch(r"-?\d{1,3}(\.\d{3})+", text):
+        # "10.000" there means ten thousand; reading it as ten would let it through.
+        raise InvalidOperation
+    return Decimal(text)
+
+
 def read(path):
     with open(path, newline="", encoding="utf-8-sig") as handle:
         sample = handle.readline()
         handle.seek(0)
-        rows = csv.DictReader(handle, delimiter=";" if sample.count(";") > sample.count(",") else ",")
+        semicolons = sample.count(";") > sample.count(",")
+        rows = csv.DictReader(handle, delimiter=";" if semicolons else ",")
         missing = COLUMNS - {(n or "").strip().lower() for n in rows.fieldnames or []}
         if missing:
             raise ValueError(f"{path}: missing column(s): {', '.join(sorted(missing))}")
@@ -36,9 +47,9 @@ def read(path):
             row = {(k or "").strip().lower(): (v or "").strip() for k, v in row.items() if k}
             try:
                 when = datetime.fromisoformat(row["date"])
-                amount = Decimal(row["amount"])
+                amount = money(row["amount"], semicolons)
             except (ValueError, InvalidOperation):
-                raise ValueError(f"{path}, line {number}: use YYYY-MM-DD dates and amounts like 1234.50")
+                raise ValueError(f"{path}, line {number}: use YYYY-MM-DD dates and amounts like 1234.50 or 1234,50")
             payments.append({"line": number, "when": when, "payee": row["payee"], "amount": amount,
                              "iban": re.sub(r"\s", "", row["iban"]).upper()})
         return payments
