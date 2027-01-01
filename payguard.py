@@ -62,8 +62,10 @@ def name_key(name):
 def check(payments, history=(), limit=None, new_payee_limit=Decimal(10000)):
     """Return (line, rule, explanation) for payments worth a second look."""
     known = defaultdict(set)
+    owners = defaultdict(dict)
     for p in history:
         known[name_key(p["payee"])].add(p["iban"])
+        owners[p["iban"]][name_key(p["payee"])] = p["payee"]
     found = []
     under = defaultdict(list)
     seen = {}
@@ -75,6 +77,10 @@ def check(payments, history=(), limit=None, new_payee_limit=Decimal(10000)):
             found.append((line, "repeated", f"same account, amount and day as line {first}"))
         if not iban_ok(iban):
             found.append((line, "bad-iban", f"{iban} fails the IBAN check digits"))
+        others = [name for owner, name in owners[iban].items() if owner != key]
+        if iban and others and key not in owners[iban]:
+            found.append((line, "shared-account", f"{p['payee']} has the same account as {others[0]}"))
+        owners[iban][key] = p["payee"]
         if history:
             if key in known and iban not in known[key]:
                 found.append((line, "changed-account", f"{p['payee']} was paid on a different account before"))
